@@ -1,0 +1,46 @@
+dataset,text_length,keyword_length,algorithm,median_total_ms,matches,verified
+listings,1000,4,Naive Search,0.052458,14,true
+listings,1000,4,KMP,0.059959,14,true
+listings,1000,4,Rabin-Karp,0.098417,14,true
+listings,5000,4,Naive Search,0.106875,71,true
+listings,5000,4,KMP,0.127333,71,true
+listings,5000,4,Rabin-Karp,0.431916,71,true
+listings,20000,4,Naive Search,0.360958,282,true
+listings,20000,4,KMP,0.228250,282,true
+listings,20000,4,Rabin-Karp,0.404958,282,true
+listings,60000,4,Naive Search,0.189917,845,true
+listings,60000,4,KMP,0.196125,845,true
+listings,60000,4,Rabin-Karp,0.919375,845,true
+listings,120000,4,Naive Search,0.276875,1691,true
+listings,120000,4,KMP,0.273917,1691,true
+listings,120000,4,Rabin-Karp,1.582125,1691,true
+listings-control,1000,96,Naive Search,0.002083,0,true
+listings-control,1000,96,KMP,0.003917,0,true
+listings-control,1000,96,Rabin-Karp,0.012500,0,true
+listings-control,5000,96,Naive Search,0.010667,0,true
+listings-control,5000,96,KMP,0.012791,0,true
+listings-control,5000,96,Rabin-Karp,0.064667,0,true
+listings-control,20000,96,Naive Search,0.043041,0,true
+listings-control,20000,96,KMP,0.045959,0,true
+listings-control,20000,96,Rabin-Karp,0.260667,0,true
+listings-control,60000,96,Naive Search,0.131000,0,true
+listings-control,60000,96,KMP,0.165042,0,true
+listings-control,60000,96,Rabin-Karp,0.785666,0,true
+listings-control,120000,96,Naive Search,0.259375,0,true
+listings-control,120000,96,KMP,0.296958,0,true
+listings-control,120000,96,Rabin-Karp,1.579792,0,true
+repetitive,1000,96,Naive Search,0.158208,0,true
+repetitive,1000,96,KMP,0.048333,0,true
+repetitive,1000,96,Rabin-Karp,0.012500,0,true
+repetitive,5000,96,Naive Search,0.855125,0,true
+repetitive,5000,96,KMP,0.211125,0,true
+repetitive,5000,96,Rabin-Karp,0.064708,0,true
+repetitive,20000,96,Naive Search,3.458250,0,true
+repetitive,20000,96,KMP,0.094166,0,true
+repetitive,20000,96,Rabin-Karp,0.260542,0,true
+repetitive,60000,96,Naive Search,10.410542,0,true
+repetitive,60000,96,KMP,0.282292,0,true
+repetitive,60000,96,Rabin-Karp,0.785167,0,true
+repetitive,120000,96,Naive Search,20.947958,0,true
+repetitive,120000,96,KMP,0.567459,0,true
+repetitive,120000,96,Rabin-Karp,1.569125,0,true

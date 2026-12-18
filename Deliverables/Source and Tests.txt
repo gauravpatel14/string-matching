@@ -1,0 +1,153 @@
+Source and Tests
+
+Implementation and how to run it
+
+The live lab and the reproducible benchmark use the same JavaScript algorithms. Download algorithms.mjs and benchmark.mjs from this page, put them in the same folder, and run the command below with Node.js. Results go to the CSV and correctness assertions run before the timing sweep.
+
+node benchmark.mjs > benchmark-results.csv
+
+Correctness fixtures
+
+Text                     Keyword   Expected
+2BHK 3BHK 2BHK            2BHK      [0, 10]
+AAAAA                    AAA       [0, 1, 2]
+AB                       ABC       []
+<empty text>             A         []
+ABC                      <empty>   []
+aAa                      A         [1]
+🚪🏠🚪                   🚪         [0, 4]
+U+0040 followed by U+0143 AB        [] (hash collision)
+
+All eight fixtures passed for all three algorithms. The benchmark also compares every measured output against a separate indexOf reference that advances by one position after a match to include overlaps.
+
+Algorithm source · algorithms.mjs
+
+export const algorithms = [
+  {id:"naive", name:"Naive Search", color:"#8b551c", prepare:()=>null, search:naive},
+  {id:"kmp", name:"KMP", color:"#245940", prepare:prefixTable, search:kmp},
+  {id:"rk", name:"Rabin–Karp", color:"#445ca4", prepare:patternHash, search:rabinKarp}
+];
+
+function naive(text, pattern) {
+  const matches = [];
+  for (let start = 0; pattern.length && start <= text.length - pattern.length; start++) {
+    let j = 0;
+    while (j < pattern.length && text[start + j] === pattern[j]) j++;
+    if (j === pattern.length) matches.push(start);
+  }
+  return matches;
+}
+
+function prefixTable(pattern) {
+  const prefix = new Uint32Array(pattern.length);
+  for (let i = 1, j = 0; i < pattern.length; i++) {
+    while (j && pattern[i] !== pattern[j]) j = prefix[j - 1];
+    if (pattern[i] === pattern[j]) j++;
+    prefix[i] = j;
+  }
+  return prefix;
+}
+
+function kmp(text, pattern, prefix) {
+  const matches = [];
+  if (!pattern.length) return matches;
+  for (let i = 0, j = 0; i < text.length; i++) {
+    while (j && text[i] !== pattern[j]) j = prefix[j - 1];
+    if (text[i] === pattern[j]) j++;
+    if (j === pattern.length) {
+      matches.push(i - j + 1);
+      j = prefix[j - 1];
+    }
+  }
+  return matches;
+}
+
+const BASE = 257;
+const MOD = 65521;
+function patternHash(pattern) {
+  let hash = 0, power = 1;
+  for (let i = 0; i < pattern.length; i++) {
+    hash = (hash * BASE + pattern.charCodeAt(i)) % MOD;
+    if (i) power = power * BASE % MOD;
+  }
+  return {hash, power};
+}
+
+function rabinKarp(text, pattern, {hash, power}) {
+  const matches = [];
+  const m = pattern.length;
+  if (!m || m > text.length) return matches;
+  let window = 0;
+  for (let i = 0; i < m; i++) window = (window * BASE + text.charCodeAt(i)) % MOD;
+  for (let start = 0; start <= text.length - m; start++) {
+    if (window === hash && text.startsWith(pattern, start)) matches.push(start);
+    if (start + m < text.length) {
+      const removed = (window - text.charCodeAt(start) * power) % MOD;
+      window = ((removed + MOD) * BASE + text.charCodeAt(start + m)) % MOD;
+    }
+  }
+  return matches;
+}
+
+export function reference(text, pattern) {
+  const matches = [];
+  if (!pattern.length) return matches;
+  for (let i = text.indexOf(pattern); i !== -1; i = text.indexOf(pattern, i + 1)) matches.push(i);
+  return matches;
+}
+
+export function measure(algorithm, text, pattern, repeats = 5) {
+  const setup = [], search = [];
+  let matches;
+  for (let run = 0; run < repeats; run++) {
+    const start = performance.now();
+    const state = algorithm.prepare(pattern);
+    const ready = performance.now();
+    matches = algorithm.search(text, pattern, state);
+    search.push(performance.now() - ready);
+    setup.push(algorithm.id === "naive" ? 0 : ready - start);
+  }
+  const median = values => values.sort((a,b) => a-b)[Math.floor(values.length / 2)];
+  return {matches, setup:median(setup), search:median(search)};
+}
+
+Benchmark and tests · benchmark.mjs
+
+import assert from "node:assert/strict";
+import {cpus, platform, arch} from "node:os";
+import {algorithms, reference, measure} from "./algorithms.mjs";
+
+const checks = [
+  ["2BHK 3BHK 2BHK","2BHK",[0,10]],
+  ["AAAAA","AAA",[0,1,2]], ["AB","ABC",[]], ["","A",[]], ["ABC","",[]],
+  ["aAa","A",[1]], ["🚪🏠🚪","🚪",[0,4]],
+  [String.fromCharCode(64,323),"AB",[]]
+];
+for (const [text,pattern,expected] of checks) {
+  for (const a of algorithms) assert.deepEqual(a.search(text,pattern,a.prepare(pattern)),expected,a.name);
+}
+const listing = "Sunny 2BHK near the metro. Corner 3BHK with parking. Studio available next month. ";
+const sizes = [1000,5000,20000,60000,120000];
+const workloads = [
+  ["listings",listing,"2BHK"],
+  ["listings-control",listing,"A".repeat(95)+"B"],
+  ["repetitive","A","A".repeat(95)+"B"]
+];
+for (const algorithm of algorithms) {
+  for (const [,sample,pattern] of workloads) measure(algorithm,sample.repeat(2400).slice(0,120000),pattern,5);
+}
+console.error(`Node ${process.version} · ${platform()} ${arch()} · ${cpus()[0]?.model} · ${checks.length} correctness fixtures passed for all three methods`);
+console.log("dataset,text_size,pattern_size,algorithm,setup_ms,search_ms,match_count,verified");
+for (const [dataset,sample,pattern] of workloads) {
+  for (const size of sizes) {
+    const text = sample.repeat(Math.ceil(size/sample.length)).slice(0,size);
+    const expected = reference(text,pattern);
+    for (const algorithm of algorithms) {
+      const result = measure(algorithm,text,pattern,11);
+      assert.deepEqual(result.matches,expected,`${algorithm.id}: ${dataset} (${size})`);
+      console.log([dataset,size,pattern.length,algorithm.id,
+        algorithm.id === "naive" ? "" : result.setup.toFixed(6),
+        result.search.toFixed(6),result.matches.length,true].join(","));
+    }
+  }
+}

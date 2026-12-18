@@ -1,0 +1,16 @@
+dataset,text_length,keyword_length,algorithm,median_total_ms,matches,verified
+custom,1000,5,Naive Search,0.091792,181,true
+custom,1000,5,KMP,0.071583,181,true
+custom,1000,5,Rabin-Karp,0.105167,181,true
+custom,5000,5,Naive Search,0.163834,909,true
+custom,5000,5,KMP,0.133625,909,true
+custom,5000,5,Rabin-Karp,0.468084,909,true
+custom,20000,5,Naive Search,0.163834,3636,true
+custom,20000,5,KMP,0.259833,3636,true
+custom,20000,5,Rabin-Karp,0.493458,3636,true
+custom,60000,5,Naive Search,0.269334,10909,true
+custom,60000,5,KMP,0.389125,10909,true
+custom,60000,5,Rabin-Karp,0.946333,10909,true
+custom,120000,5,Naive Search,0.468625,21818,true
+custom,120000,5,KMP,0.625958,21818,true
+custom,120000,5,Rabin-Karp,1.661500,21818,true

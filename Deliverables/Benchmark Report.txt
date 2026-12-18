@@ -1,0 +1,46 @@
+Benchmark Report
+
+1. Objective
+
+The experiment tests whether the three exact-search implementations return identical match indices, how runtime changes with document size, and which algorithm fits each workload.
+
+2. Experimental setup
+
+Measured with Node v24.14.0 on macOS arm64, Apple M4. Text lengths were 1,000, 5,000, 20,000, 60,000 and 120,000 UTF-16 units. Each algorithm ran five warm-up repetitions for each workload and eleven timed trials per condition. The median setup and median search time were recorded in milliseconds. Text generation and correctness checks were outside the timed operation.
+
+3. Datasets and controls
+
+Listings repeats a fixed property-listing sentence and searches for 2BHK. Listings-control uses the same listing text and a 96-character pattern consisting of 95 A characters and one B. Repetitive uses only A characters with that same long pattern. Comparing the last two controls for keyword length and match count.
+
+4. Results at 120,000 characters
+
+Dataset            Algo      m  Setup ms Search ms Matches
+listings           naive     4         —     0.669     1464
+listings           kmp       4  0.000541     1.964     1464
+listings           rk        4  0.000209     1.476     1464
+listings-control   naive    96         —     0.633        0
+listings-control   kmp      96  0.001916     1.907        0
+listings-control   rk       96  0.000875     1.402        0
+repetitive         naive    96         —    51.948        0
+repetitive         kmp      96  0.002125     2.688        0
+repetitive         rk       96  0.000875     1.413        0
+
+All 45 rows in the downloadable CSV passed the reference comparison. The on-page chart uses the largest input from each workload and a common time scale.
+
+5. Performance comparison
+
+On the property listings with the short keyword, Naive was fastest at 0.669 ms. With the same long keyword on listings-control and repetitive text, Naive rose from 0.633 ms to 51.948 ms. The repeated A characters allow many comparisons before the final B fails.
+
+On the repetitive input, KMP took 2.688 ms and Rabin–Karp took 1.413 ms. Rabin–Karp was fastest on that measured input. Its rolling hash ruled out windows with little verification work.
+
+6. Recommendation and limitations
+
+Choose KMP when the archive needs predictable worst-case search time across unknown documents. Use Naive as a baseline for short keywords and small inputs. Consider Rabin–Karp when hash candidates are uncommon, and keep the equality check to handle collisions.
+
+These are synthetic datasets on one machine and one JavaScript runtime. Setup times are very small and can vary between runs. The case study covers exact, case-sensitive matching in memory. Real archives may need file extraction, Unicode normalization or streaming, which were outside the timed search.
+
+Reproduce the benchmark
+
+Download both .mjs files from Source & Tests and run them in the same folder. The CSV includes the datasets, sizes, setup and search medians, match counts and verification status.
+
+node benchmark.mjs > benchmark-results.csv

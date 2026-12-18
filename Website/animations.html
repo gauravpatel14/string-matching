@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String Search — Iteration Animations</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#222820;font:16px system-ui}main{max-width:850px;margin:auto;padding:36px 18px}h1{margin:0 0 8px;letter-spacing:-.045em}p{line-height:1.55}section{background:white;border:1px solid #dfe4db;border-radius:14px;padding:clamp(12px,3vw,24px);margin-top:20px}.track{overflow:auto;padding:3px}.rail{--cell:clamp(28px,5vw,43px);width:max-content}.tiles{display:grid;grid-template-columns:repeat(var(--columns,14),var(--cell));gap:3px}.tile{display:grid;place-items:center;min-height:50px;border:1px solid #dfe4db;border-radius:6px;font-family:monospace}.tile small{color:#525b51}.active{background:#fff1cf;outline:2px solid #9a5c00;outline-offset:-2px}.matched{background:#dff2e6}.out{background:#ffe2df;outline-color:#a9332a}.window{background:#edf1ed}.pattern{margin-top:8px}.controls,.stats{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stats code{background:#edf1ed;border-radius:5px;padding:6px}.controls{margin-top:18px}button{padding:8px 12px;border:1px solid #aab8ad;border-radius:7px;background:white;color:#224837;font:inherit}button.primary{background:#224837;color:white}button:disabled{opacity:.5}button:focus-visible{outline:3px solid #9a5c00;outline-offset:2px}#explain{min-height:3.3em}pre{overflow:auto;background:#f5f6f2;padding:12px;line-height:1.6;border-radius:8px}pre span{display:block}pre .running{background:#fff1cf;color:#352600} @media(prefers-reduced-motion:no-preference){.tile{transition:background-color .2s}}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}#extra{margin-bottom:0}#extra code{white-space:pre-wrap}
+</style>
+<main>
+<h1>String Search, One Step at a Time</h1>
+<nav aria-label="Choose an algorithm">
+<button type="button" data-algorithm="naive">Naive Search</button>
+<button type="button" data-algorithm="kmp">KMP</button>
+<button type="button" data-algorithm="rk">Rabin–Karp</button>
+</nav>
+<p id="example"></p>
+<section aria-label="Search animation">
+<div class="track"><div class="rail">
+<strong>Text indices</strong><div class="tiles" id="text"></div>
+<div class="tiles pattern" id="keyword" aria-label="Keyword indices"></div>
+</div></div>
+<p class="stats" id="stats"></p>
+<p id="extra" hidden></p>
+<p id="explain" role="status" aria-live="polite"></p>
+<div class="controls">
+<button id="back">Previous</button><button class="primary" id="next">Next step</button>
+<button id="play">Play slowly</button><button id="reset">Reset</button>
+<span id="step"></span>
+</div>
+</section>
+<section aria-label="Java code">
+<strong>Current line in the Java code</strong>
+<pre><code id="source"></code></pre>
+<template id="naive-code"><pre><code><span data-line="for">for (int start = 0; start &lt;= n - m; start++) {</span><span data-line="reset">    int j = 0;</span><span data-line="while">    while (j &lt; m &amp;&amp; text.charAt(start + j) == keyword.charAt(j)) {</span><span data-line="advance">        j++;</span><span>    }</span><span data-line="if">    if (j == m) {</span><span data-line="save">        matches.add(start);</span><span>    }</span><span>}</span><span data-line="return">return matches;</span></code></pre></template>
+<template id="kmp-code"><code><span data-line="lps-start">int[] lps = new int[m];</span><span data-line="lps-start">int len = 0;</span><span>for (int k = 1; k &lt; m; k++) {</span><span>    while (len &gt; 0 &amp;&amp; keyword.charAt(k) != keyword.charAt(len)) {</span><span data-line="lps-fallback">        len = lps[len - 1];</span><span>    }</span><span>    if (keyword.charAt(k) == keyword.charAt(len)) len++;</span><span data-line="lps-save">    lps[k] = len;</span><span>}</span><span></span><span data-line="search-start">int i = 0, j = 0;</span><span>while (i &lt; text.length()) {</span><span data-line="compare">    if (text.charAt(i) == keyword.charAt(j)) {</span><span data-line="advance">        i++;</span><span data-line="advance">        j++;</span><span>        if (j == m) {</span><span data-line="save">            matches.add(i - m);</span><span data-line="resume">            j = lps[j - 1];</span><span>        }</span><span>    } else if (j &gt; 0) {</span><span data-line="fallback">        j = lps[j - 1];</span><span>    } else {</span><span data-line="skip">        i++;</span><span>    }</span><span>}</span><span data-line="return">return matches;</span></code></template>
+<template id="rk-code"><code><span>// Digit-only demo with a two-character keyword</span><span>int base = 10, mod = 11, power = 10;</span><span data-line="init">int patternHash = Integer.parseInt(keyword) % mod;</span><span data-line="init">int windowHash = Integer.parseInt(text.substring(0, m)) % mod;</span><span>for (int start = 0; start &lt;= text.length() - m; start++) {</span><span data-line="hash-check">    if (windowHash == patternHash) {</span><span>        int j = 0;</span><span data-line="verify">        while (j &lt; m &amp;&amp; text.charAt(start + j) == keyword.charAt(j)) {</span><span>            j++;</span><span>        }</span><span data-line="save">        if (j == m) matches.add(start);</span><span>    }</span><span>    if (start + m &lt; text.length()) {</span><span>        int outgoing = text.charAt(start) - &#x27;0&#x27;;</span><span>        int incoming = text.charAt(start + m) - &#x27;0&#x27;;</span><span data-line="roll">        int removed = (windowHash - outgoing * power % mod + mod) % mod;</span><span data-line="roll">        windowHash = (removed * base + incoming) % mod;</span><span>    }</span><span>}</span><span data-line="return">return matches;</span></code></template>
+</section>
+</main>
+<script>
+const examples = {
+  naive: {text:"2BHK 3BHK 2BHK", keyword:"2BHK", trace:naiveTrace},
+  kmp: {text:"LEVELLEVELLED", keyword:"LEVELLED", trace:kmpTrace},
+  rk: {text:"231212", keyword:"12", trace:rabinKarpTrace}
+};
+let text, keyword, frames;
+
+function recorder() {
+  const frames = [], matches = [];
+  function record(line, start, j, message, highlight = "", values, extra) {
+    frames.push({line, start, j, message, highlight, values, extra, matches:[...matches]});
+  }
+  return {frames, matches, record};
+}
+
+function naiveTrace(text, keyword) {
+  const {frames, matches, record} = recorder();
+  record("for", 0, null, "start = 0. Try the keyword at the first text index.");
+  for (let start = 0; start <= text.length - keyword.length; start++) {
+    let j = 0;
+    record("reset", start, j, "New attempt. Start at keyword index 0.");
+    while (j < keyword.length) {
+      const textIndex = start + j;
+      const equal = text[textIndex] === keyword[j];
+      const shown = text[textIndex] === " " ? "space" : text[textIndex];
+      record("while", start, j,
+        "Text index " + start + " + " + j + " = " + textIndex + " contains “" + shown +
+        "”. Keyword index " + j + " contains “" + keyword[j] + "”. " +
+        (equal ? "Match." : "Mismatch. The while loop stops and j stays the same."),
+        equal ? "active" : "out");
+      if (!equal) break;
+      j++;
+      const next = j < keyword.length
+        ? "Next, compare text index " + (start + j) + " with keyword index " + j + "."
+        : "The whole keyword matched.";
+      record("advance", start, j, "start stays at " + start + ". " + next);
+    }
+    if (j === keyword.length) {
+      record("while", start, j, "j < m is false because 4 is not less than 4. The loop ends before comparing another character.");
+      matches.push(start);
+      record("save", start, j, "j == m. All four characters matched, so save starting index " + start + ".");
+    } else {
+      record("if", start, j, "j == m is false. Skip this starting index.");
+    }
+  }
+  record("return", null, null, "All starting positions have been checked. Return the matches.");
+  return frames;
+}
+
+function kmpTrace(text, keyword) {
+  const {frames, matches, record} = recorder();
+  const lps = Array(keyword.length).fill(null);
+  lps[0] = 0;
+  const table = () => "LPS table: [" + lps.map(value => value ?? "·").join(", ") + "]";
+  let len = 0;
+  record("lps-start", null, null, "LPS at index 0 is always 0. Build the rest of the table from the next keyword index.", "", ["len = 0"], table());
+  for (let k = 1; k < keyword.length; k++) {
+    const show = (line, message) =>
+      record(line, null, null, message, "", ["k = " + k, "len = " + len], table());
+    while (len > 0 && keyword[k] !== keyword[len]) {
+      const previous = len;
+      len = lps[len - 1];
+      show("lps-fallback", keyword[k] + " and " + keyword[previous] +
+        " differ. len falls from " + previous + " to " + len + ". k stays the same.");
+    }
+    if (keyword[k] === keyword[len]) len++;
+    lps[k] = len;
+    show("lps-save", "The longest matching proper prefix and suffix of " + keyword.slice(0, k + 1) + " has length " + len + ".");
+  }
+
+  let i = 0, j = 0;
+  const show = (line, message, highlight = "") => record(line,
+    line !== "return" && (i < text.length || j === keyword.length) ? i - j : null, j, message, highlight,
+    ["Text index i = " + i, "Keyword index j = " + j, "matches = [" + matches.join(", ") + "]"], table());
+  show("search-start", "The LPS table is ready. Start at index 0 in both the text and the keyword.");
+  while (i < text.length) {
+    const equal = text[i] === keyword[j];
+    show("compare", "Text[" + i + "] = " + text[i] + " · keyword[" + j + "] = " + keyword[j] +
+      (equal ? " · Match." : " · Mismatch."), equal ? "active" : "out");
+    if (equal) {
+      i++;
+      j++;
+      show("advance", "Match. Advance both i and j by one.");
+      if (j === keyword.length) {
+        matches.push(i - j);
+        show("save", "The whole keyword matched. Save starting index " + (i - j) + ".");
+        j = lps[j - 1];
+        show("resume", "Set j to " + j + " to look for another match. Text index i stays the same.");
+      }
+    } else if (j > 0) {
+      const previous = j;
+      j = lps[j - 1];
+      show("fallback", "lps[" + (previous - 1) + "] = " + j + ". j falls from " + previous + " to " + j +
+        ". Compare text index " + i + " again.");
+    } else {
+      i++;
+      show("skip", "j was zero. Advance the text index only.");
+    }
+  }
+  show("return", "End of the text. Return the matches.");
+  return frames;
+}
+
+function rabinKarpTrace(text, keyword) {
+  const {frames, matches, record} = recorder();
+  const base = 10, mod = 11, m = keyword.length;
+  const power = base ** (m - 1) % mod;
+  const hash = value => [...value].reduce((result, digit) => (result * base + Number(digit)) % mod, 0);
+  const patternHash = hash(keyword);
+  let windowHash = hash(text.slice(0, m));
+  const show = (line, start, j, message, highlight = "") => record(line, start, j, message, highlight,
+    ["Window start = " + (start ?? "—"), "Keyword hash = " + patternHash, "Window hash = " + windowHash,
+     "matches = [" + matches.join(", ") + "]"], "Demo hash · base 10 · mod 11");
+  show("init", 0, null, "Keyword 12 and the first window 23 both hash to 1.");
+  for (let start = 0; start <= text.length - m; start++) {
+    const equal = patternHash === windowHash;
+    show("hash-check", start, null, equal ? "The hashes match. Verify the actual characters."
+      : "The hashes differ. Skip the character comparison.");
+    if (equal) {
+      let j = 0;
+      while (j < m) {
+        const same = text[start + j] === keyword[j];
+        show("verify", start, j, "Text[" + (start + j) + "] = " + text[start + j] + " · keyword[" + j + "] = " + keyword[j] +
+          (same ? " · Match." : " · Hash collision. The characters differ, so skip this index."), same ? "active" : "out");
+        if (!same) break;
+        j++;
+      }
+      if (j === m) {
+        matches.push(start);
+        show("save", start, j, "The actual keyword matched. Save index " + start + ".");
+      }
+    }
+    if (start + m < text.length) {
+      const outgoing = Number(text[start]), incoming = Number(text[start + m]);
+      const previous = windowHash;
+      const removed = (windowHash - outgoing * power % mod + mod) % mod;
+      windowHash = (removed * base + incoming) % mod;
+      show("roll", start + 1, null, "Remove digit " + outgoing + " and add digit " + incoming +
+        ". The rolling hash changes from " + previous + " to " + windowHash + ".");
+    }
+  }
+  show("return", null, null, "All windows have been checked. Return the matches.");
+  return frames;
+}
+
+function selectAlgorithm(id) {
+  const example = examples[id];
+  ({text, keyword} = example);
+  frames = example.trace(text, keyword);
+  index = 0;
+  stop();
+  controls.text.parentElement.style.setProperty("--columns", text.length);
+  controls.example.textContent = "Text “" + text + "” · Keyword “" + keyword + "”" +
+    (id === "naive" ? " · The dot (·) represents a space." : "");
+  const source = document.getElementById(id + "-code").content.querySelector("code").cloneNode(true);
+  controls.source.replaceChildren(...source.childNodes);
+  document.querySelectorAll("[data-algorithm]").forEach(button => {
+    const selected = button.dataset.algorithm === id;
+    button.classList.toggle("primary", selected);
+    button.setAttribute("aria-pressed", selected);
+  });
+  draw();
+}
+
+const controls = Object.fromEntries(["text","keyword","stats","explain","back","next","play","reset","step","example","extra","source"]
+  .map(id => [id, document.getElementById(id)]));
+let index = 0;
+let timer = null;
+
+function tiles(container, value, offset, frame, isText) {
+  container.replaceChildren();
+  [...value].forEach((character, i) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.style.gridColumn = i + offset + 1;
+    const relative = isText ? i - frame.start : i;
+    if (frame.start !== null && relative >= 0 && relative < keyword.length) {
+      tile.classList.add(relative < frame.j ? "matched" : "window");
+      if (frame.highlight && relative === frame.j) tile.classList.add("active", frame.highlight);
+    }
+    const label = document.createElement("small");
+    label.textContent = i;
+    label.setAttribute("aria-label", "Index " + i);
+    tile.append(label, character === " " ? "·" : character);
+    container.append(tile);
+  });
+}
+
+function draw() {
+  const frame = frames[index];
+  tiles(controls.text, text, 0, frame, true);
+  tiles(controls.keyword, keyword, frame.start ?? 0, frame, false);
+  controls.stats.replaceChildren();
+  const canCompare = frame.start !== null && frame.j !== null &&
+    frame.j < keyword.length && (frame.line !== "if");
+  const textIndex = canCompare ? frame.start + " + " + frame.j + " = " + (frame.start + frame.j) : "—";
+  const values = frame.values ?? [
+    "start = " + (frame.start ?? "—"),
+    "j = " + (frame.j ?? "—"),
+    "Text index (start + j) = " + textIndex,
+    "matches = [" + frame.matches.join(", ") + "]"
+  ];
+  for (const value of values) {
+    const chip = document.createElement("code");
+    chip.textContent = value;
+    controls.stats.append(chip);
+  }
+  controls.extra.hidden = !frame.extra;
+  controls.extra.textContent = frame.extra ?? "";
+  controls.explain.textContent = frame.message;
+  controls.step.textContent = "Step " + (index + 1) + " / " + frames.length;
+  controls.back.disabled = index === 0;
+  controls.next.disabled = index === frames.length - 1;
+  controls.source.querySelectorAll("[data-line]").forEach(line => line.classList.toggle("running", line.dataset.line === frame.line));
+  if (controls.next.disabled) stop();
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  controls.play.textContent = index === frames.length - 1 ? "Replay slowly" : "Play slowly";
+}
+controls.next.onclick = () => { stop(); index++; draw(); };
+controls.back.onclick = () => { stop(); index--; draw(); };
+controls.reset.onclick = () => { index = 0; stop(); draw(); };
+controls.play.onclick = () => {
+  if (timer !== null) { stop(); return; }
+  if (index === frames.length - 1) { index = 0; draw(); }
+  controls.play.textContent = "Pause";
+  timer = setInterval(() => { index++; draw(); }, 2100);
+};
+document.querySelectorAll("[data-algorithm]").forEach(button => {
+  button.onclick = () => selectAlgorithm(button.dataset.algorithm);
+});
+selectAlgorithm("naive");
+</script>
+</html>

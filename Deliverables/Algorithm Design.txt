@@ -1,0 +1,54 @@
+Algorithm Design
+
+Problem and objective
+
+A digital property archive needs to find every exact occurrence of a keyword in a long document. This case study compares Naive Search, Knuth–Morris–Pratt (KMP) and Rabin–Karp for correctness, preprocessing cost, search time and scalability.
+
+Input, output and constraints
+
+Input consists of a document string and a keyword string. Output is an ascending list of zero-based match starts, including overlapping matches. Matching is case-sensitive. JavaScript offsets count UTF-16 code units. An empty keyword or a keyword longer than the text returns an empty list.
+
+Text      "2BHK 3BHK 2BHK"
+Keyword   "2BHK"
+Output    [0, 10]
+
+Naive Search
+
+Try each valid start from 0 through n − m. Compare the keyword against the text one character at a time. Stop at the first mismatch. Record the start if all m characters match. Move one position forward even after a match so overlaps are included.
+
+FOR each start in 0 through n − m
+    j ← 0
+    WHILE j < m and text[start + j] = keyword[j]
+        j ← j + 1
+    IF j = m
+        append start
+
+Every possible start is visited, and an index is recorded exactly when all characters match. There is no preprocessing. Worst-case search is O((n − m + 1) × m), commonly written O(nm). Extra space is O(1) excluding results.
+
+Knuth–Morris–Pratt
+
+Build an LPS table. Each entry stores the longest proper prefix that is also a suffix for the keyword prefix ending at that index. After a mismatch the LPS entry tells the search how much of the matched text can be reused.
+
+BUILD LPS for keyword
+SCAN the text from left to right
+    While j > 0 and the current characters differ, set j ← LPS[j − 1]
+    If the current characters match, advance j
+    If j = m, record the match and set j ← LPS[j − 1]
+
+A valid overlap must be a suffix of the characters already matched and a prefix of the keyword. LPS selects the longest such candidate without moving the text index back. Setup is O(m), search is O(n), and the LPS table uses O(m) extra space.
+
+Rabin–Karp
+
+Hash the keyword and the first m-character window. Slide the text window by one character, removing the outgoing contribution and adding the incoming character. Verify actual characters whenever the hashes agree.
+
+COMPUTE keyword hash and first window hash
+FOR each window
+    IF hashes agree and text starts with keyword here
+        append window start
+    UPDATE the rolling hash for the next window
+
+Equal strings produce equal hashes. Verifying the actual characters rejects collisions. Setup is O(m). Search is O(n + m) when verification work is small, and can rise to O(nm) when many windows require full verification. Extra space is O(1) excluding results.
+
+Data structures
+
+All three methods use strings for indexed access and append match starts to an output array. KMP adds a Uint32Array for LPS values. Rabin–Karp keeps only the window hash, pattern hash and outgoing-character multiplier. With k matches, the output uses O(k) space.

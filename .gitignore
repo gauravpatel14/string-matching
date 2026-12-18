@@ -1,0 +1,22 @@
+# Java compiler outputs
+*.class
+/out/
+/build/
+/target/
+
+# macOS and editor-local files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Local web tooling and configuration
+node_modules/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,23 @@
+Presentation
+
+Slide 1 · Searching a digital archive
+
+Goal: find every exact occurrence of a keyword in a long document. The sample text “2BHK 3BHK 2BHK” returns [0, 10]. The experiment measures correctness, setup time and search time.
+
+Slide 2 · Three approaches
+
+Naive checks each valid start. KMP uses an LPS table to reuse partial matches. Rabin–Karp moves a rolling hash over the text and checks the actual characters when hashes agree.
+
+Worst-case search: Naive O(nm), KMP O(n), Rabin–Karp O(nm). KMP also has O(m) setup and an O(m) LPS table.
+
+Slide 3 · Measured evidence
+
+At 120,000 characters on repetitive text, Naive took 51.948 ms, KMP took 2.688 ms, and Rabin–Karp took 1.413 ms. All three agreed on the match positions. Open Benchmark Report to show the chart during the presentation.
+
+Slide 4 · Recommendation
+
+Use KMP for predictable worst-case behaviour on unknown documents. Naive was fastest on this run for short-keyword listings. Rabin–Karp was fastest on the measured repeated-character dataset. Its verification step remains important when hashes collide.
+
+Viva discussion
+
+Why can a hash match fail the character check? How does KMP preserve overlapping matches? Why did the repeated-character experiment keep the same long pattern in its control condition?
